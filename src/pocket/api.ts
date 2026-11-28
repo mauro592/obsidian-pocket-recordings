@@ -23,7 +23,7 @@ export interface PocketClientDeps {
 	onWait?: (ms: number) => void;
 }
 
-	/** A typed client for the Pocket endpoints the plugin uses. */
+/** A typed client for the Pocket endpoints the plugin uses. */
 export class PocketClient {
 	private readonly sleep: (ms: number) => Promise<void>;
 	private readonly now: () => number;
