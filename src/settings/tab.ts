@@ -152,6 +152,7 @@ export class PocketSettingTab extends PluginSettingTab {
 							toggle("outputMindMaps", "Mind maps"),
 							toggle("outputTranscript", "Transcript"),
 							toggle("outputTranslation", "Translation"),
+							toggle("downloadAudio", "Download audio files", "Save each recording in the vault and embed it in its note. Audio files can be large."),
 						],
 					},
 					{

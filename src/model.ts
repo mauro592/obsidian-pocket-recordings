@@ -62,6 +62,8 @@ export interface Summary {
 
 /** A recording with everything its notes are rendered from. Absent outputs are `null` or empty. */
 export interface RecordingDetail extends ListedRecording {
+	/** Vault-relative path of the locally downloaded audio file, when enabled. */
+	localAudioPath?: string;
 	speakers: string[];
 	transcript: TranscriptSegment[] | null;
 	summary: Summary | null;

@@ -144,3 +144,17 @@ test("details, folders, and tags map from fixtures", async () => {
 	assert.equal((await api.listFolders()).displayPath("fd-acme-0003"), "Work/Clients/Acme: Q4");
 	assert.deepEqual((await api.listTags()).map((tag) => tag.name), ["highlights", "internal"]);
 });
+
+test("audio URL uses Pocket's per-recording endpoint and accepts its signed URL", async () => {
+	const { api, calls } = client((_, url) => {
+		assert.equal(url.pathname, "/api/v1/public/recordings/recording-a/audio-url");
+		return ok({ url: "https://storage.example/audio.m4a?signature=test" });
+	});
+	assert.equal(await api.getAudioDownloadUrl("recording-a"), "https://storage.example/audio.m4a?signature=test");
+	assert.equal(calls.length, 1);
+});
+
+test("audio URL rejects non-HTTPS links", async () => {
+	const { api } = client(() => ok({ url: "http://storage.example/audio.m4a" }));
+	await assert.rejects(api.getAudioDownloadUrl("recording-a"), ShapeError);
+});

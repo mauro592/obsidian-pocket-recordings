@@ -16,6 +16,7 @@ function deps(vault: MemoryVaultOps, pocket: FakePocketOptions = {}, settings: S
 		calls,
 		vault,
 		request,
+		downloadBinary: async () => ({ data: new ArrayBuffer(8), contentType: "audio/mp4", contentDisposition: "" }),
 		apiKey: () => "pk_test",
 		prepareSettings: async () => settings,
 		waitForResolved: async () => {},
@@ -59,6 +60,33 @@ test("the service syncs the fixtures end to end into the expected tree, then is 
 	assert.deepEqual(vault.writes, [], "a second sync writes nothing");
 	assert.equal(again.report.unchanged, 5);
 	assert.ok(!second.calls.some((url) => /\/public\/recordings\/./.test(url.pathname)), "and fetches no details");
+});
+
+test("audio downloads are saved once and embedded in local recording notes", async () => {
+	const vault = new MemoryVaultOps();
+	const d = deps(vault, {}, settingsWith({ downloadAudio: true }));
+	const first = await run(d);
+	assert.equal(first.status, "ok");
+	assert.equal(vault.paths().filter((path) => path.startsWith("Pocket/Audio/")).length, 5);
+	assert.match(await vault.read("Pocket/Conversations/Work/Clients/Acme Q4/2026-11-10/2026-11-10 Acme kickoff/Acme kickoff.md"), /!\[\[Pocket\/Audio\//);
+	assert.equal(d.calls.filter((url) => url.pathname.endsWith("/audio-url")).length, 5);
+	vault.writes.length = 0;
+	const second = await run(deps(vault, {}, settingsWith({ downloadAudio: true })));
+	assert.equal(second.status, "ok");
+	assert.deepEqual(vault.writes, []);
+});
+
+test("an unavailable audio file does not block the transcript and retries next sync", async () => {
+	const vault = new MemoryVaultOps();
+	const settings = settingsWith({ downloadAudio: true });
+	const failing = { ...deps(vault, {}, settings), downloadBinary: async () => { throw new Error("audio missing"); } };
+	const first = await run(failing);
+	assert.equal(first.report.errors.length, 5);
+	assert.ok(vault.paths().some((path) => path.endsWith("Voice memo - Transcript.md")));
+	assert.equal(vault.paths().filter((path) => path.startsWith("Pocket/Audio/")).length, 0);
+	const second = await run(deps(vault, {}, settings));
+	assert.equal(second.report.errors.length, 0);
+	assert.equal(vault.paths().filter((path) => path.startsWith("Pocket/Audio/")).length, 5);
 });
 
 test("a listing failure leaves zero writes", async () => {

@@ -3,7 +3,7 @@ import { AuthError, NetworkError, PocketError, RateLimitBudgetError, ShapeError 
 import { FolderTree } from "./folders";
 import { mapDetail, mapListed, mapTag } from "./mappers";
 import { MAX_CONSECUTIVE_WAITS, RateLimitBudget, waitForRateLimit } from "./rateLimit";
-import type { RawEnvelope } from "./raw";
+import { asObject, str, type RawEnvelope } from "./raw";
 import { sleep as realSleep, withTimeout, type Requester } from "./transport";
 
 export const POCKET_API_BASE_URL = "https://public.heypocketai.com/api/v1";
@@ -23,7 +23,7 @@ export interface PocketClientDeps {
 	onWait?: (ms: number) => void;
 }
 
-/** A typed client for the four Pocket endpoints the plugin uses. */
+	/** A typed client for the Pocket endpoints the plugin uses. */
 export class PocketClient {
 	private readonly sleep: (ms: number) => Promise<void>;
 	private readonly now: () => number;
@@ -62,6 +62,21 @@ export class PocketClient {
 			include_summarizations: "true",
 		});
 		return mapDetail(envelope.data, listed);
+	}
+
+	async getAudioDownloadUrl(recordingId: string): Promise<string> {
+		const envelope = await this.get(`/public/recordings/${encodeURIComponent(recordingId)}/audio-url`);
+		const data = asObject(envelope.data);
+		const value = str(data?.url) ?? str(data?.download_url) ?? str(data?.downloadUrl) ?? str(data?.audio_url) ?? str(data?.audioUrl) ?? str(data?.signed_url) ?? str(envelope.data);
+		if (!value) throw new ShapeError(typeof envelope.error === "string" && envelope.error ? envelope.error : `Pocket did not return an audio download URL for recording ${recordingId}.`);
+		let parsed: URL;
+		try {
+			parsed = new URL(value);
+		} catch {
+			throw new ShapeError(`Pocket returned an invalid audio download URL for recording ${recordingId}.`);
+		}
+		if (parsed.protocol !== "https:") throw new ShapeError(`Pocket returned a non-HTTPS audio URL for recording ${recordingId}.`);
+		return parsed.toString();
 	}
 
 	async listFolders(): Promise<FolderTree> {

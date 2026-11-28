@@ -45,6 +45,12 @@ export class ObsidianVaultOps implements VaultOps {
 		});
 	}
 
+	createBinary(path: string, data: ArrayBuffer): Promise<void> {
+		return this.serialized(path, async () => {
+			await this.app.vault.createBinary(normalizePath(path), data);
+		});
+	}
+
 	process(path: string, fn: (content: string) => string): Promise<void> {
 		return this.serialized(path, async () => {
 			await this.app.vault.process(this.file(path), fn);

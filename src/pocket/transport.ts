@@ -14,6 +14,12 @@ export interface HttpResponse {
 
 export type Requester = (request: HttpRequest) => Promise<HttpResponse>;
 
+export interface DownloadedBinary {
+	data: ArrayBuffer;
+	contentType: string;
+	contentDisposition: string;
+}
+
 /** Obsidian's `requestUrl`, which works on desktop and mobile without Node APIs. */
 export const obsidianRequester: Requester = async (request) => {
 	const response = await requestUrl({ ...request, throw: false });
@@ -25,6 +31,23 @@ export const obsidianRequester: Requester = async (request) => {
 	}
 	return { status: response.status, json, headers: response.headers };
 };
+
+/** Fetches Pocket's short-lived signed URL without forwarding the Pocket API key. */
+export async function obsidianBinaryDownloader(url: string): Promise<DownloadedBinary> {
+	const parsed = new URL(url);
+	if (parsed.protocol !== "https:") throw new Error("Pocket returned an audio URL that is not HTTPS.");
+	const response = await requestUrl({ url, method: "GET", throw: false });
+	if (response.status < 200 || response.status >= 300) throw new Error(`Audio download answered with HTTP ${response.status}.`);
+	const contentType = response.headers["content-type"] ?? response.headers["Content-Type"] ?? "";
+	if (contentType && !contentType.toLowerCase().startsWith("audio/") && contentType.toLowerCase() !== "application/octet-stream") {
+		throw new Error(`Pocket returned an unexpected audio content type: ${contentType}.`);
+	}
+	return {
+		data: response.arrayBuffer,
+		contentType,
+		contentDisposition: response.headers["content-disposition"] ?? response.headers["Content-Disposition"] ?? "",
+	};
+}
 
 export function sleep(ms: number): Promise<void> {
 	return new Promise((resolve) => window.setTimeout(resolve, ms));

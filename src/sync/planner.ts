@@ -4,6 +4,7 @@
 
 import type { ListedRecording, RecordingDetail, RecordingKind } from "../model";
 import { parentOf, pathKey } from "../paths/pathKey";
+import { existingAudioPath } from "../paths/audio";
 import { placeRecording, resolveCollisions, rolesFor, rollupPath, type Occupancy, type Placement } from "../paths/placement";
 import { localDate } from "../paths/time";
 import type { FolderTree } from "../pocket/folders";
@@ -147,7 +148,10 @@ function decisions(input: PlanInput): Decision[] {
 /** Stage 1: the in-scope recordings whose details must be fetched. Unchanged ones need none. */
 export function needsDetails(input: PlanInput): ListedRecording[] {
 	const needed = new Map<string, ListedRecording>();
-	for (const d of decisions(input)) if (!d.blocked && d.needsDetails) needed.set(d.recording.id, d.recording);
+	for (const d of decisions(input)) {
+		const audioMissing = input.settings.downloadAudio && !existingAudioPath(input.index.pathKeys, input.settings.baseFolder, d.recording.id);
+		if (!d.blocked && (d.needsDetails || audioMissing)) needed.set(d.recording.id, d.recording);
+	}
 	for (const r of rollupDecisions(input)) if (!r.blocked && r.needsDetails) for (const member of r.members) needed.set(member.id, member);
 	return [...needed.values()];
 }

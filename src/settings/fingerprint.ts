@@ -5,7 +5,7 @@ import { RENDER_KEYS, STRUCTURE_KEYS, type Settings } from "./schema";
  * Bumped whenever the renderer's output changes for the same input, so every note is refreshed on
  * the next sync.
  */
-export const RENDERER_VERSION = 1;
+export const RENDERER_VERSION = 2;
 
 /** A hash of the settings that decide which files exist and where. */
 export function structureFingerprint(settings: Settings): string {

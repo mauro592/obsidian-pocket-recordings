@@ -6,7 +6,7 @@ import { deviceTimeZone } from "./paths/time";
 import { PocketClient } from "./pocket/api";
 import { FolderTree } from "./pocket/folders";
 import { RateLimitBudget } from "./pocket/rateLimit";
-import { obsidianRequester } from "./pocket/transport";
+import { obsidianBinaryDownloader, obsidianRequester } from "./pocket/transport";
 import { DeviceState } from "./runtime/deviceState";
 import { Scheduler } from "./runtime/scheduler";
 import { SingleFlight } from "./runtime/singleFlight";
@@ -291,6 +291,7 @@ export default class PocketRecordingsPlugin extends Plugin implements SettingsHo
 				{
 					vault: this.vaultOps,
 					request: obsidianRequester,
+					downloadBinary: obsidianBinaryDownloader,
 					apiKey: () => this.apiKey(),
 					prepareSettings: () => this.prepareSettings(),
 					waitForResolved: () => this.waitForResolved(),

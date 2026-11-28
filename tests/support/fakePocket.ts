@@ -36,6 +36,8 @@ export function fakePocket(options: FakePocketOptions = {}) {
 			const page = Number(url.searchParams.get("page") ?? "1");
 			return ok(listing.slice((page - 1) * 100, page * 100));
 		}
+		const audioUrl = /^\/public\/recordings\/([^/]+)\/audio-url$/.exec(path);
+		if (audioUrl) return ok({ url: `https://storage.example/${audioUrl[1]}.m4a?signature=test` });
 		const id = decodeURIComponent(path.replace("/public/recordings/", ""));
 		const override = options.detailResponse?.(id);
 		if (override) return override;

@@ -106,6 +106,7 @@ export function tagsLine(detail: RecordingDetail, settings: Settings): string | 
 export function renderConversationRole(input: RenderInput): string {
 	const { detail, role, settings } = input;
 	const blocks: string[] = [];
+	if (detail.localAudioPath && renderAudioHere(role, settings)) blocks.push(`![[${detail.localAudioPath}]]`);
 	const links = linksLine(role, input.siblings);
 	if (links) blocks.push(links);
 	const tags = tagsLine(detail, settings);
@@ -117,4 +118,16 @@ export function renderConversationRole(input: RenderInput): string {
 		blocks.push(`_Pocket has no ${ROLE_LABELS[role].toLowerCase()} for this recording yet._`);
 	}
 	return [...blocks, ...rendered].join("\n\n");
+}
+
+function renderAudioHere(role: Role, settings: Settings): boolean {
+	if (!settings.downloadAudio) return false;
+	if (role === "single" || role === "insight" || role === "main") return true;
+	if (settings.layout !== "per-output") return false;
+	const firstEnabled: Role = settings.outputTranscript ? "transcript"
+		: settings.outputSummary ? "summary"
+			: settings.outputActionItems ? "action-items"
+				: settings.outputMindMaps ? "mind-map"
+					: settings.outputTranslation ? "translation" : "main";
+	return role === firstEnabled;
 }
