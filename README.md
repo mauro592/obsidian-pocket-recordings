@@ -99,7 +99,7 @@ These settings decide where notes go and what they are called. Edits are held as
 - **Date folders**: `YYYY-MM-DD` (default), `YYYY-MM`, or nested `YYYY/MM/DD`.
 - **Files per recording**: a main note plus a transcript note (default), one file per output, or one note.
 - **Time zone**: the zone every device uses for date folders and names, so they always agree. The first sync fills in this device's zone.
-- **Outputs**: summary, action items, mind maps, transcript, and translation, each on or off. **Download audio files** saves Pocket's original recording under `<base>/Audio` and embeds it in the note. It is off by default because audio can use substantial vault storage.
+- **Outputs**: summary, action items, mind maps, transcript, and translation, each on or off. **Download audio files** saves Pocket's original recording beside its notes and embeds it in the note. It is off by default because audio can use substantial vault storage.
 - **Insights tag**: recordings with this Pocket tag (default `highlights`) sync as insights under `<base>/Insights`.
 - **Insight notes**: one note per highlight (default), or one note per day that collects that day's highlights.
 - **Name templates**: one per folder and note type, built from `{{date}}`, `{{time}}`, `{{title}}`, `{{id}}`, `{{short_id}}`, `{{year}}`, `{{month}}`, `{{day}}`, `{{hour}}`, and `{{minute}}`. Names are always made safe for every platform: a character that file names or links can't contain (`\ / : * ? " < > | # [ ] ^`) becomes a dash between two characters, so `1:1` becomes `1-1`, and is dropped next to a space or at either end, so `Acme: Q4` becomes `Acme Q4`.

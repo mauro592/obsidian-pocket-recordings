@@ -67,8 +67,10 @@ test("audio downloads are saved once and embedded in local recording notes", asy
 	const d = deps(vault, {}, settingsWith({ downloadAudio: true }));
 	const first = await run(d);
 	assert.equal(first.status, "ok");
-	assert.equal(vault.paths().filter((path) => path.startsWith("Pocket/Audio/")).length, 5);
-	assert.match(await vault.read("Pocket/Conversations/Work/Clients/Acme Q4/2026-11-10/2026-11-10 Acme kickoff/Acme kickoff.md"), /!\[\[Pocket\/Audio\//);
+	const audioPaths = vault.paths().filter((path) => path.endsWith(".m4a"));
+	assert.equal(audioPaths.length, 5);
+	assert.ok(audioPaths.includes("Pocket/Conversations/Work/Clients/Acme Q4/2026-11-10/2026-11-10 Acme kickoff/a1b2c3d4-0001-4000-8000-000000000001.m4a"));
+	assert.match(await vault.read("Pocket/Conversations/Work/Clients/Acme Q4/2026-11-10/2026-11-10 Acme kickoff/Acme kickoff.md"), /!\[\[Pocket\/Conversations\/Work\/Clients\/Acme Q4\/2026-11-10\/2026-11-10 Acme kickoff\//);
 	assert.equal(d.calls.filter((url) => url.pathname.endsWith("/audio-url")).length, 5);
 	vault.writes.length = 0;
 	const second = await run(deps(vault, {}, settingsWith({ downloadAudio: true })));
@@ -83,10 +85,21 @@ test("an unavailable audio file does not block the transcript and retries next s
 	const first = await run(failing);
 	assert.equal(first.report.errors.length, 5);
 	assert.ok(vault.paths().some((path) => path.endsWith("Voice memo - Transcript.md")));
-	assert.equal(vault.paths().filter((path) => path.startsWith("Pocket/Audio/")).length, 0);
+	assert.equal(vault.paths().filter((path) => path.endsWith(".m4a")).length, 0);
 	const second = await run(deps(vault, {}, settings));
 	assert.equal(second.report.errors.length, 0);
-	assert.equal(vault.paths().filter((path) => path.startsWith("Pocket/Audio/")).length, 5);
+	assert.equal(vault.paths().filter((path) => path.endsWith(".m4a")).length, 5);
+});
+
+test("legacy audio files move beside their recording notes", async () => {
+	const legacy = `Pocket/Audio/${ids.acme}.m4a`;
+	const vault = new MemoryVaultOps({ [legacy]: "[binary]" });
+	const d = deps(vault, {}, settingsWith({ downloadAudio: true }));
+	const outcome = await run(d);
+	assert.equal(outcome.status, "ok");
+	assert.equal(vault.fileExists(legacy), false);
+	assert.ok(vault.paths().includes("Pocket/Conversations/Work/Clients/Acme Q4/2026-11-10/2026-11-10 Acme kickoff/a1b2c3d4-0001-4000-8000-000000000001.m4a"));
+	assert.equal(d.calls.filter((url) => url.pathname.endsWith("/audio-url")).length, 4);
 });
 
 test("a listing failure leaves zero writes", async () => {

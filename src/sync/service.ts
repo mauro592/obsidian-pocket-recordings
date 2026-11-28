@@ -2,7 +2,7 @@
 // plan, execute, report. Obsidian-free: everything outside the engine is injected.
 
 import type { RecordingDetail } from "../model";
-import { audioExtension, audioFilePath, existingAudioPath } from "../paths/audio";
+import { audioExtension, audioFilePath, audioFolderFor, existingAudioPath } from "../paths/audio";
 import { parentOf } from "../paths/pathKey";
 import { PocketClient } from "../pocket/api";
 import { AuthError, PocketError, RateLimitBudgetError } from "../pocket/errors";
@@ -133,19 +133,33 @@ export async function runSync(deps: SyncDeps, options: SyncOptions): Promise<Syn
 		}
 
 		if (settings.downloadAudio) {
+			const scopedById = new Map(input.scoped.map((scoped) => [scoped.recording.id, scoped]));
 			for (const [id, detail] of [...details]) {
 				if (deps.cancelled()) return stop("cancelled", "Sync stopped.");
 				try {
-					const saved = existingAudioPath(deps.vault.allPathKeys(), settings.baseFolder, id);
+					const scoped = scopedById.get(id);
+					if (!scoped) continue;
+					const folder = audioFolderFor(scoped.recording, scoped.kind, tree, settings);
+					const pathKeys = deps.vault.allPathKeys();
+					const saved = existingAudioPath(pathKeys, folder, id);
 					if (saved) {
 						detail.localAudioPath = saved;
+						continue;
+					}
+					const legacy = existingAudioPath(pathKeys, `${settings.baseFolder}/Audio`, id);
+					if (legacy && deps.vault.fileExists(legacy)) {
+						const extension = legacy.slice(legacy.lastIndexOf(".") + 1);
+						const target = audioFilePath(folder, id, extension);
+						await deps.vault.ensureFolder(parentOf(target));
+						if (!deps.vault.fileExists(target)) await deps.vault.rename(legacy, target);
+						detail.localAudioPath = target;
 						continue;
 					}
 					if (!deps.downloadBinary) throw new Error("Audio downloads are unavailable on this device.");
 					const url = await client.getAudioDownloadUrl(id);
 					const binary = await deps.downloadBinary(url);
 					const extension = audioExtension(url, binary.contentType, binary.contentDisposition);
-					const path = audioFilePath(settings.baseFolder, id, extension);
+					const path = audioFilePath(folder, id, extension);
 					await deps.vault.ensureFolder(parentOf(path));
 					if (!deps.vault.fileExists(path)) await deps.vault.createBinary(path, binary.data);
 					detail.localAudioPath = path;
