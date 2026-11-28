@@ -2,11 +2,13 @@
 // plan, execute, report. Obsidian-free: everything outside the engine is injected.
 
 import type { RecordingDetail } from "../model";
+import { audioExtension, audioFilePath, audioFolderFor, existingAudioPath } from "../paths/audio";
+import { parentOf } from "../paths/pathKey";
 import { PocketClient } from "../pocket/api";
 import { AuthError, PocketError, RateLimitBudgetError } from "../pocket/errors";
 import type { FolderTree } from "../pocket/folders";
 import { DESKTOP_RUN_BUDGET_MS, MOBILE_RUN_BUDGET_MS, RateLimitBudget } from "../pocket/rateLimit";
-import type { Requester } from "../pocket/transport";
+import type { DownloadedBinary, Requester } from "../pocket/transport";
 import { renderFingerprint } from "../settings/fingerprint";
 import type { Settings } from "../settings/schema";
 import type { VaultOps } from "../vault/vaultOps";
@@ -46,6 +48,8 @@ export interface SyncOutcome {
 export interface SyncDeps {
 	vault: VaultOps;
 	request: Requester;
+	/** Downloads a Pocket-signed URL without sending the API key to the storage host. */
+	downloadBinary?: (url: string) => Promise<DownloadedBinary>;
 	/** The API key from secret storage, or null when none is set. */
 	apiKey: () => string | null;
 	/**
@@ -125,6 +129,43 @@ export async function runSync(deps: SyncDeps, options: SyncOptions): Promise<Syn
 					break;
 				}
 				report.errors.push({ identity: `id:${recording.id}`, message: `${recording.title || recording.id}: ${messageOf(error)}` });
+			}
+		}
+
+		if (settings.downloadAudio) {
+			const scopedById = new Map(input.scoped.map((scoped) => [scoped.recording.id, scoped]));
+			for (const [id, detail] of [...details]) {
+				if (deps.cancelled()) return stop("cancelled", "Sync stopped.");
+				try {
+					const scoped = scopedById.get(id);
+					if (!scoped) continue;
+					const folder = audioFolderFor(scoped.recording, scoped.kind, tree, settings);
+					const pathKeys = deps.vault.allPathKeys();
+					const saved = existingAudioPath(pathKeys, folder, id);
+					if (saved) {
+						detail.localAudioPath = saved;
+						continue;
+					}
+					const legacy = existingAudioPath(pathKeys, `${settings.baseFolder}/Audio`, id);
+					if (legacy && deps.vault.fileExists(legacy)) {
+						const extension = legacy.slice(legacy.lastIndexOf(".") + 1);
+						const target = audioFilePath(folder, id, extension);
+						await deps.vault.ensureFolder(parentOf(target));
+						if (!deps.vault.fileExists(target)) await deps.vault.rename(legacy, target);
+						detail.localAudioPath = target;
+						continue;
+					}
+					if (!deps.downloadBinary) throw new Error("Audio downloads are unavailable on this device.");
+					const url = await client.getAudioDownloadUrl(id);
+					const binary = await deps.downloadBinary(url);
+					const extension = audioExtension(url, binary.contentType, binary.contentDisposition);
+					const path = audioFilePath(folder, id, extension);
+					await deps.vault.ensureFolder(parentOf(path));
+					if (!deps.vault.fileExists(path)) await deps.vault.createBinary(path, binary.data);
+					detail.localAudioPath = path;
+				} catch (error) {
+					report.errors.push({ identity: `id:${id}`, message: `${detail.title || id}: audio download failed: ${messageOf(error)}` });
+				}
 			}
 		}
 

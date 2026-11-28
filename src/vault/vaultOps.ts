@@ -21,6 +21,8 @@ export interface VaultOps {
 	read(path: string): Promise<string>;
 	/** Creates a note whose content already holds its properties. Throws when the path exists. */
 	createNote(path: string, frontmatter: Frontmatter, body: string): Promise<void>;
+	/** Creates a binary file whose parent folder already exists. Throws when the path exists. */
+	createBinary(path: string, data: ArrayBuffer): Promise<void>;
 	/** Atomically rewrites a note's content; `fn` returns the content unchanged to skip. */
 	process(path: string, fn: (content: string) => string): Promise<void>;
 	/** Atomically edits a note's properties in place. */

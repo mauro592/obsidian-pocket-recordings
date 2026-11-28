@@ -31,6 +31,8 @@ export interface Settings {
 	outputMindMaps: boolean;
 	outputTranscript: boolean;
 	outputTranslation: boolean;
+	/** Download the original recording into the vault and embed it in its note. */
+	downloadAudio: boolean;
 
 	horizon: (typeof HORIZONS)[number];
 	horizonDays: number;
@@ -88,6 +90,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
 	outputMindMaps: true,
 	outputTranscript: true,
 	outputTranslation: true,
+	downloadAudio: false,
 
 	horizon: "all",
 	horizonDays: 30,
@@ -173,6 +176,7 @@ export const RENDER_KEYS = [
 	"outputMindMaps",
 	"outputTranscript",
 	"outputTranslation",
+	"downloadAudio",
 	"propSpace",
 	"propFolder",
 	"propSpeakers",
@@ -245,6 +249,7 @@ export function sanitizeSettings(raw: unknown): Settings {
 		outputMindMaps: flag("outputMindMaps", d.outputMindMaps),
 		outputTranscript: flag("outputTranscript", d.outputTranscript),
 		outputTranslation: flag("outputTranslation", d.outputTranslation),
+		downloadAudio: flag("downloadAudio", d.downloadAudio),
 
 		horizon: oneOf("horizon", HORIZONS, d.horizon),
 		horizonDays: clampInt(value.horizonDays, 1, 36500, d.horizonDays),

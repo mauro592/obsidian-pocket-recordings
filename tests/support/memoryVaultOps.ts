@@ -68,6 +68,14 @@ export class MemoryVaultOps implements VaultOps {
 		this.writes.push({ op: "create", path });
 	}
 
+	async createBinary(path: string, _data: ArrayBuffer): Promise<void> {
+		this.maybeFail("binary", path);
+		if (this.files.has(path) || this.folders.has(path)) throw new Error(`${path} already exists.`);
+		this.requireParent(path);
+		this.files.set(path, "[binary]");
+		this.writes.push({ op: "binary", path });
+	}
+
 	async process(path: string, fn: (content: string) => string): Promise<void> {
 		this.maybeFail("process", path);
 		const content = await this.read(path);

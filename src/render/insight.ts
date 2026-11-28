@@ -25,6 +25,7 @@ export function renderRollup(members: RecordingDetail[], settings: Settings, tic
 			const { hour, minute } = localParts(member.recordingAt, settings.timeZone);
 			const title = neutralizeMarkers(member.title.replace(/\s+/g, " ").trim() || member.id);
 			const blocks = [`## ${hour}:${minute} · ${title}`];
+			if (settings.downloadAudio && member.localAudioPath) blocks.push(`![[${member.localAudioPath}]]`);
 			if (settings.outputSummary && member.summary) blocks.push(neutralizeMarkers(member.summary.markdown));
 			else if (settings.outputTranscript && member.transcript) blocks.push(neutralizeMarkers(member.transcript.map((segment) => segment.text).join(" ")));
 			if (settings.outputActionItems && member.actionItems && member.actionItems.length > 0) {

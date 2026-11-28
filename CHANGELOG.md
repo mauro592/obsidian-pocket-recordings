@@ -4,6 +4,12 @@ All notable changes to Pocket Recordings are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-28
+
+### Added
+
+- Optionally download each Pocket audio recording beside its notes in the vault and embed the local audio file in its note.
+
 ## [0.2.0] - 2026-11-12
 
 ### Changed
